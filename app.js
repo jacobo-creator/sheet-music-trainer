@@ -778,6 +778,7 @@ function nextQuestion() {
   previousKey = q.key;
   current = q;
   answered = false;
+  nextBtn.hidden = true;
   if (session) { session.asked++; updateLessonProgress(); }
 
   // Prepare instrument panels before drawing, so a highlight set during draw survives.
@@ -831,7 +832,11 @@ function answer(value, btn) {
   if (session && right) session.correct += 1;
   renderStats();
   saveStats();
-  advanceTimer = setTimeout(afterAnswer, right ? 1200 : 2600);
+
+  // Wait for the user — they advance with the Next button (or tapping the card).
+  const lastInLesson = session && session.asked >= session.lesson.count;
+  nextBtn.textContent = lastInLesson ? "See results ▸" : "Next ▸";
+  nextBtn.hidden = false;
 }
 
 // After the pause: continue practice, or advance / finish a lesson.
@@ -864,6 +869,7 @@ const lessonTeachEl = document.getElementById("lessonTeach");
 const lessonProgressEl = document.getElementById("lessonProgress");
 const progressFillEl = document.getElementById("progressFill");
 const playArea = document.getElementById("playArea");
+const nextBtn = document.getElementById("nextBtn");
 const scoreboardEl = document.getElementById("scoreboard");
 const learnView = document.getElementById("learnView");
 const sessionResult = document.getElementById("sessionResult");
@@ -1066,6 +1072,9 @@ function finishLesson() {
 
 document.getElementById("lessonExit").addEventListener("click", () => setView("lessons"));
 document.getElementById("resultBack").addEventListener("click", () => setView("lessons"));
+
+// The Next button advances at the user's pace.
+nextBtn.addEventListener("click", () => { if (answered) afterAnswer(); });
 
 // Tap the stage: replay the ear-training note before answering, or advance after.
 document.getElementById("stage").addEventListener("click", () => {

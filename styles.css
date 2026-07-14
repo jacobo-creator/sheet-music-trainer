@@ -101,16 +101,13 @@ h1 {
   margin-top: 2px;
 }
 
-/* Topic chips — horizontally scrollable on narrow phones */
+/* Topic chips — wrap so every option is always visible (no hidden scroll) */
 .topics {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
 }
-.topics::-webkit-scrollbar { display: none; }
 .chip {
   flex: 0 0 auto;
   border: 1px solid var(--card-edge);
@@ -228,6 +225,24 @@ h1 {
 .ans-btn.was-right { background: var(--good); }
 .ans-btn.was-wrong { background: var(--bad); }
 .ans-btn.dim { opacity: 0.5; }
+
+/* Next button — appears after answering so you set the pace */
+.next-btn {
+  border: 0;
+  border-radius: 10px;
+  background: var(--brass);
+  color: #2a1f14;
+  font: 700 16px/1 var(--display);
+  padding: 15px 0;
+  width: 100%;
+  min-height: 50px;
+  cursor: pointer;
+  margin-top: 2px;
+}
+.next-btn[hidden] { display: none; }
+.next-btn:hover { background: var(--brass-bright); }
+.next-btn:active { transform: translateY(1px); }
+.next-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* Lyre strings */
 .lyre {
