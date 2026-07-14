@@ -1,0 +1,15 @@
+{
+  "name": "Sheet Music Trainer",
+  "short_name": "Music Trainer",
+  "description": "Learn to read sheet music: note names, clefs, sharps & flats, note lengths, rests and time signatures.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f1e4",
+  "theme_color": "#f7f1e4",
+  "icons": [
+    { "src": "icons/icon48.png", "sizes": "48x48", "type": "image/png" },
+    { "src": "icons/icon128.png", "sizes": "128x128", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

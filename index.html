@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f1e4" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#221b13" media="(prefers-color-scheme: dark)" />
+  <title>Sheet Music Trainer</title>
+  <meta name="description" content="Learn to read sheet music: note names, clefs, sharps & flats, note lengths, rests and time signatures." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon128.png" />
+  <link rel="icon" href="icons/icon48.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="masthead">
+      <button id="soundToggle" class="sound-toggle" aria-label="Toggle sound" title="Sound on/off">🔊</button>
+      <h1>Sheet Music Trainer</h1>
+      <p class="tagline">Learn to read music, one symbol at a time</p>
+    </header>
+
+    <!-- Top-level view tabs -->
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tab is-active" data-view="practice" role="tab">Practice</button>
+      <button class="tab" data-view="lessons" role="tab">Lessons</button>
+      <button class="tab" data-view="learn" role="tab">Learn</button>
+    </nav>
+
+    <!-- PRACTICE controls: topic + difficulty -->
+    <div id="practiceControls">
+      <nav class="topics" aria-label="Choose a topic">
+        <button class="chip is-active" data-topic="treble">Treble clef</button>
+        <button class="chip" data-topic="bass">Bass clef</button>
+        <button class="chip" data-topic="lyre">Lyre strings</button>
+        <button class="chip" data-topic="accidentals">Sharps &amp; flats</button>
+        <button class="chip" data-topic="durations">Note lengths</button>
+        <button class="chip" data-topic="rests">Rests</button>
+        <button class="chip" data-topic="time">Time signatures</button>
+        <button class="chip" data-topic="ear">Ear training</button>
+        <button class="chip" data-topic="mixed">Mixed</button>
+      </nav>
+      <div class="difficulty" id="difficulty">
+        <span class="difficulty-label">Notes:</span>
+        <div class="seg" role="tablist" aria-label="Difficulty">
+          <button id="diffEasy" class="seg-btn is-active" role="tab" aria-selected="true">On the staff</button>
+          <button id="diffFull" class="seg-btn" role="tab" aria-selected="false">+ ledger lines</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LESSONS: list of lessons -->
+    <section id="lessonList" class="lesson-list" hidden aria-label="Lessons"></section>
+
+    <!-- LESSONS: teach card + progress while a lesson is running -->
+    <section id="lessonPanel" class="lesson-panel" hidden>
+      <div class="lesson-panel-top">
+        <button id="lessonExit" class="mini-btn" aria-label="Back to lessons">‹ Lessons</button>
+        <span id="lessonProgress" class="lesson-progress"></span>
+      </div>
+      <h2 id="lessonTitle" class="lesson-title"></h2>
+      <div id="lessonTeach" class="lesson-teach"></div>
+      <div class="progressbar"><span id="progressFill"></span></div>
+    </section>
+
+    <!-- Shared quiz area (Practice + running Lesson) -->
+    <div id="playArea">
+      <section class="stage" id="stage" aria-live="polite" title="Tap to continue">
+        <svg id="staff" viewBox="0 0 340 170" role="img" aria-label="A musical symbol to identify"></svg>
+        <p id="prompt" class="prompt">Which note is this?</p>
+      </section>
+
+      <p id="feedback" class="feedback" aria-live="assertive">&nbsp;</p>
+
+      <section class="answers" id="answers" aria-label="Answer choices"></section>
+
+      <section class="lyre" id="lyrePanel" aria-label="Your lyre strings" hidden>
+        <p class="lyre-label">Your 19-string lyre <span class="lyre-range">G3 – D6</span></p>
+        <div id="strings" class="strings"></div>
+      </section>
+
+      <p id="learn" class="learn"></p>
+    </div>
+
+    <!-- LESSONS: result card after finishing a lesson -->
+    <section id="sessionResult" class="result" hidden>
+      <h2 id="resultTitle"></h2>
+      <p id="resultScore" class="result-score"></p>
+      <p id="resultMsg" class="result-msg"></p>
+      <div class="result-actions">
+        <button id="resultRetry" class="ans-btn">Try again</button>
+        <button id="resultNext" class="ans-btn">Next lesson</button>
+        <button id="resultBack" class="mini-btn">All lessons</button>
+      </div>
+    </section>
+
+    <footer class="scoreboard" id="scoreboard">
+      <div class="stat"><span id="streak">0</span><label>streak</label></div>
+      <div class="stat"><span id="correct">0</span><label>correct</label></div>
+      <div class="stat"><span id="total">0</span><label>asked</label></div>
+      <div class="stat"><span id="best">0</span><label>best</label></div>
+      <button id="reset" class="reset" title="Reset your score" aria-label="Reset score">↺</button>
+    </footer>
+
+    <!-- LEARN: reference cheat-sheet -->
+    <section id="learnView" class="ref" hidden aria-label="Music reading reference"></section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
