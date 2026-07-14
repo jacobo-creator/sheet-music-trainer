@@ -8,15 +8,24 @@ you can run on your phone.
 
 | Topic | What it teaches |
 |-------|-----------------|
-| **Treble clef** | Naming notes on the treble staff (right hand, flute, violin, lyre) |
-| **Bass clef** | Naming notes on the bass staff (left hand, cello, bass) |
-| **Lyre strings** | Matching string numbers to notes, both directions |
-| **+ ledger lines** | Notes above/below the staff, like middle C |
+Practice is split into **General** music-reading and per-**Instrument** layouts:
+
+**General**
+| Topic | Teaches |
+|-------|---------|
+| **Treble / Bass clef** | Naming notes on each staff (with an optional ledger-line level) |
 | **Sharps & flats** | What ♯ and ♭ do to a note |
 | **Note lengths** | Whole, half, quarter, eighth, sixteenth & dotted notes, and their beats |
 | **Rests** | The symbols for silence and how long they last |
 | **Time signatures** | What 4/4, 3/4, 2/4 and 6/8 mean |
+| **Ear training** | Hear an anchor C, then a note — name what you heard |
 | **Mixed** | A bit of everything |
+
+**Instruments** (with a live layout diagram)
+| Instrument | Teaches |
+|-----------|---------|
+| **Lyre** | Matching the 19 string numbers to notes, both directions |
+| **Violin** | The four open strings (G D A E) and first-position finger placements |
 
 Three ways to use it, via the tabs at the top:
 

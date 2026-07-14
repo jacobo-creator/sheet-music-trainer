@@ -46,6 +46,35 @@ const POOLS = {
 const LYRE_NOTES = noteRange("G", 3, "D", 6).map((n, i) => ({ ...n, string: i + 1 }));
 const LYRE_BY_NAME = Object.fromEntries(LYRE_NOTES.map(n => [n.name, n]));
 
+// Violin, first position. Uses the standard beginner finger-tape layout
+// (the "D-major shape" teachers start kids on): 1-2 whole, 2-3 whole, 3-nut half.
+const VIOLIN = [
+  { string: "G", open: { letter: "G", octave: 3 }, fingers: [
+      { f: 1, letter: "A", octave: 3 }, { f: 2, letter: "B", octave: 3 }, { f: 3, letter: "C", octave: 4 } ] },
+  { string: "D", open: { letter: "D", octave: 4 }, fingers: [
+      { f: 1, letter: "E", octave: 4 }, { f: 2, letter: "F", octave: 4, acc: "♯" }, { f: 3, letter: "G", octave: 4 } ] },
+  { string: "A", open: { letter: "A", octave: 4 }, fingers: [
+      { f: 1, letter: "B", octave: 4 }, { f: 2, letter: "C", octave: 5, acc: "♯" }, { f: 3, letter: "D", octave: 5 } ] },
+  { string: "E", open: { letter: "E", octave: 5 }, fingers: [
+      { f: 1, letter: "F", octave: 5, acc: "♯" }, { f: 2, letter: "G", octave: 5, acc: "♯" }, { f: 3, letter: "A", octave: 5 } ] },
+];
+const ordinal = f => (f === 1 ? "1st" : f === 2 ? "2nd" : f === 3 ? "3rd" : f + "th");
+// Turn a violin note spec into a drawable/nameable note.
+function vNote(v) {
+  return { letter: v.letter, octave: v.octave, acc: v.acc || null,
+    dv: dv(v.letter, v.octave), name: v.letter + (v.acc || "") + v.octave };
+}
+function allViolinNoteNames() {
+  const names = [];
+  VIOLIN.forEach(s => { names.push(vNote(s.open).name); s.fingers.forEach(fg => names.push(vNote(fg).name)); });
+  return names;
+}
+function allViolinFingerLabels() {
+  const out = [];
+  VIOLIN.forEach(s => s.fingers.forEach(fg => out.push(`${s.string} string · ${ordinal(fg.f)} finger`)));
+  return out;
+}
+
 // ---------- Note lengths, rests, time signatures ----------
 const DURATIONS = [
   { name: "Whole note",  beats: "4", head: "open",   stem: false, flags: 0, dot: false,
@@ -82,6 +111,9 @@ const TOPIC_INTRO = {
   treble: "The <b>treble clef</b> (𝄞) is for higher notes — right hand, flute, violin, lyre. Read a note by where its head sits on the lines and spaces.",
   bass: "The <b>bass clef</b> (𝄢) is for lower notes — left hand, cello, bass. Its lines spell different letters than treble.",
   lyre: "Your <b>19-string lyre</b>, low to high. String 1 is the lowest (G3). Match string numbers to notes both ways.",
+  violinOpen: "The violin's four <b>open strings</b> are G D A E (low to high). Learn to spot each on the staff.",
+  violinFingers: "<b>First position:</b> fingers 1, 2, 3 add notes above each open string. This uses the beginner finger-tape (D-major) shape.",
+  violinMixed: "Open strings and first-position fingers together.",
   accidentals: "A <b>sharp (♯)</b> raises a note one half step; a <b>flat (♭)</b> lowers it one half step. On a piano these are usually the black keys.",
   durations: "A note's <b>shape</b> tells you how long to hold it — filled vs open head, stems, flags and dots.",
   rests: "A <b>rest</b> is a symbol for silence. Each note length has a matching rest.",
@@ -99,6 +131,7 @@ let answered = false;
 let advanceTimer = null;
 let stats = { streak: 0, correct: 0, total: 0, best: 0 };
 let view = "practice";   // "practice" | "lessons" | "learn"
+let category = "general"; // "general" | "lyre" | "violin" (practice only)
 let session = null;      // active lesson run, or null in free practice
 
 // ---------- Storage (localStorage — works in any browser) ----------
@@ -351,18 +384,14 @@ function drawStringNumber(n) {
 
 function genNote(clef) {
   const note = rand(POOLS[clef][difficulty]);
-  const lyre = clef === "treble" ? LYRE_BY_NAME[note.name] : null;
-  let good = `Yes — that's <b>${note.name}</b>.`;
-  if (lyre) good += ` On the lyre, pluck <b>string ${lyre.string}</b>.`;
   return {
     key: "note:" + clef + ":" + note.name,
     prompt: "Which note is this?",
     draw: () => drawStaffNote(clef, note),
     answerType: "letters",
     correct: note.letter,
-    explainGood: good,
+    explainGood: `Yes — that's <b>${note.name}</b>.`,
     explainBad: `This is <b>${note.name}</b>. Count lines and spaces up from ${CLEFS[clef].lineNote}.`,
-    lyreNote: lyre ? note.name : null,
     sound: () => playTone(freqFromMidi(midiFromNote(note.letter, note.octave))),
   };
 }
@@ -520,6 +549,81 @@ function genLyre() {
   };
 }
 
+// Violin: identify the four open strings, both directions.
+function genViolinOpen() {
+  const s = rand(VIOLIN);
+  const n = vNote(s.open);
+  const midi = midiFromNote(n.letter, n.octave);
+  const noteToString = Math.random() < 0.5;
+  if (noteToString) {
+    return {
+      key: "vopen:s:" + s.string,
+      prompt: "Which open string is this?",
+      draw: () => { drawStaffNote("treble", n); drawViolinBoard(null, null); },
+      answerType: "choices",
+      correct: s.string,
+      options: shuffle(VIOLIN.map(x => x.string)),
+      explainGood: `Yes — the open <b>${s.string} string</b> (${n.name}).`,
+      explainBad: `That's the open <b>${s.string} string</b> (${n.name}).`,
+      violin: { string: s.string, finger: 0 },
+      sound: () => playTone(freqFromMidi(midi)),
+      tip: "The four open strings, low to high, are <b>G D A E</b>.",
+    };
+  }
+  return {
+    key: "vopen:n:" + s.string,
+    prompt: `What note is the open ${s.string} string?`,
+    draw: () => { drawViolinLabel("open string", s.string); drawViolinBoard(s.string, 0); },
+    answerType: "choices",
+    correct: n.name,
+    options: buildChoices(n.name, VIOLIN.map(x => vNote(x.open).name)),
+    explainGood: `Yes — the ${s.string} string is <b>${n.name}</b>.`,
+    explainBad: `The open ${s.string} string is <b>${n.name}</b>.`,
+    violin: { string: s.string, finger: 0 },
+    sound: () => playTone(freqFromMidi(midi)),
+    tip: "Open strings, low to high: G3, D4, A4, E5.",
+  };
+}
+
+// Violin: first-position finger placements, both directions.
+function genViolinFinger() {
+  const s = rand(VIOLIN);
+  const fg = rand(s.fingers);
+  const n = vNote(fg);
+  const midi = midiFromNote(n.letter, n.octave, n.acc);
+  const label = `${s.string} string · ${ordinal(fg.f)} finger`;
+  const readNote = Math.random() < 0.6;
+  if (readNote) {
+    return {
+      key: "vfing:f:" + s.string + fg.f,
+      prompt: "Read this note — which string & finger?",
+      draw: () => { drawStaffNote("treble", n, n.acc); drawViolinBoard(null, null); },
+      answerType: "choices",
+      correct: label,
+      options: buildChoices(label, allViolinFingerLabels()),
+      explainGood: `Yes — <b>${n.name}</b> is the ${label}.`,
+      explainBad: `<b>${n.name}</b> is played with the ${label}.`,
+      violin: { string: s.string, finger: fg.f },
+      sound: () => playTone(freqFromMidi(midi)),
+      tip: "In first position, fingers 1, 2, 3 sit just past the nut — the finger tapes.",
+    };
+  }
+  return {
+    key: "vfing:n:" + s.string + fg.f,
+    prompt: `On the ${s.string} string, what's the ${ordinal(fg.f)} finger?`,
+    draw: () => { drawViolinLabel(s.string + " string", ordinal(fg.f) + " finger"); drawViolinBoard(s.string, fg.f); },
+    answerType: "choices",
+    correct: n.name,
+    options: buildChoices(n.name, allViolinNoteNames()),
+    explainGood: `Yes — that's <b>${n.name}</b>.`,
+    explainBad: `That's <b>${n.name}</b>.`,
+    violin: { string: s.string, finger: fg.f },
+    sound: () => playTone(freqFromMidi(midi)),
+    tip: "Each string climbs the scale as you add fingers 1, 2, 3.",
+  };
+}
+const VIOLIN_GENS = [genViolinOpen, genViolinFinger];
+
 // A "tap to hear" prompt for ear training (the note isn't shown until you answer).
 function drawEarPrompt() {
   clearStaff();
@@ -557,19 +661,22 @@ function genEar() {
   };
 }
 
-const MIXED_GENS = [() => genNote("treble"), () => genNote("bass"), genLyre, genAccidental, genDuration, genRest, genTime];
+const MIXED_GENS = [() => genNote("treble"), () => genNote("bass"), genAccidental, genDuration, genRest, genTime];
 
 function generate() {
   switch (topic) {
     case "treble": return genNote("treble");
     case "bass": return genNote("bass");
-    case "lyre": return genLyre();
     case "accidentals": return genAccidental();
     case "durations": return genDuration();
     case "rests": return genRest();
     case "time": return genTime();
     case "ear": return genEar();
     case "mixed": return rand(MIXED_GENS)();
+    case "lyre": return genLyre();
+    case "violinOpen": return genViolinOpen();
+    case "violinFingers": return genViolinFinger();
+    case "violinMixed": return rand(VIOLIN_GENS)();
     default: return genNote("treble");
   }
 }
@@ -602,6 +709,47 @@ function highlightString(name) {
   if (target) { void target.offsetWidth; target.classList.add("is-hit"); }
 }
 
+// ---------- Violin fingerboard ----------
+const violinBoard = document.getElementById("violinBoard");
+const V_ROW_Y = { G: 26, D: 48, A: 70, E: 92 };
+const V_NUT_X = 48, V_END_X = 288;
+const V_COL_X = { 0: V_NUT_X, 1: 108, 2: 172, 3: 236 };
+// hlString/hlFinger: highlight one position (finger 0 = open). Pass null for none.
+function drawViolinBoard(hlString, hlFinger) {
+  violinBoard.innerHTML = "";
+  const add = n => violinBoard.appendChild(n);
+  // fingerboard
+  add(el("rect", { x: V_NUT_X, y: 16, width: V_END_X - V_NUT_X, height: 84, rx: 5, fill: "#c9b48a", opacity: 0.4 }));
+  add(el("line", { x1: V_NUT_X, y1: 14, x2: V_NUT_X, y2: 100, stroke: INK, "stroke-width": 3 })); // nut
+  // finger tape columns + numbers along the top
+  [1, 2, 3].forEach(f => {
+    add(el("line", { x1: V_COL_X[f], y1: 18, x2: V_COL_X[f], y2: 98, stroke: "#8a7a58", "stroke-width": 1, "stroke-dasharray": "2 3" }));
+    add(el("text", { x: V_COL_X[f], y: 12, "font-size": 9, fill: "#6d5a48", "text-anchor": "middle", "font-family": "Georgia, serif" }, ordinal(f)));
+  });
+  // strings (low G at top), with a letter label at the left
+  ["G", "D", "A", "E"].forEach(s => {
+    const y = V_ROW_Y[s];
+    add(el("line", { x1: V_NUT_X, y1: y, x2: V_END_X, y2: y, stroke: "#7a6a48", "stroke-width": 1.4 }));
+    add(el("text", { x: 22, y: y + 4, "font-size": 13, "font-weight": 700, fill: INK, "text-anchor": "middle", "font-family": "Georgia, serif" }, s));
+    // faint dots at each finger position so the layout is visible
+    [1, 2, 3].forEach(f => add(el("circle", { cx: V_COL_X[f], cy: y, r: 2.4, fill: "#8a7a58" })));
+  });
+  // highlight
+  if (hlString) {
+    const y = V_ROW_Y[hlString];
+    const x = V_COL_X[hlFinger];
+    add(el("circle", { cx: x, cy: y, r: 8, fill: "#b08a3e", stroke: INK, "stroke-width": 1.4 }));
+    add(el("text", { x, y: y + 3.5, "font-size": 10, "font-weight": 700, fill: "#2a1f14", "text-anchor": "middle", "font-family": "Georgia, serif" },
+      hlFinger === 0 ? "0" : String(hlFinger)));
+  }
+}
+// A text label in the staff area (used when the fingerboard is the prompt).
+function drawViolinLabel(line1, line2) {
+  clearStaff();
+  staffSvg.appendChild(el("text", { x: 170, y: 78, "font-size": 22, fill: INK, "text-anchor": "middle", "font-family": "'Iowan Old Style', Georgia, serif" }, line1));
+  staffSvg.appendChild(el("text", { x: 170, y: 112, "font-size": 20, fill: "#6d5a48", "text-anchor": "middle", "font-family": "'Iowan Old Style', Georgia, serif" }, line2));
+}
+
 // ---------- Rendering the round ----------
 const promptEl = document.getElementById("prompt");
 const feedbackEl = document.getElementById("feedback");
@@ -632,8 +780,9 @@ function nextQuestion() {
   answered = false;
   if (session) { session.asked++; updateLessonProgress(); }
 
-  // Prepare the lyre panel before drawing, so a highlight set during draw survives.
-  lyrePanel.hidden = !(topic === "treble" || topic === "lyre");
+  // Prepare instrument panels before drawing, so a highlight set during draw survives.
+  lyrePanel.hidden = category !== "lyre";
+  violinPanel.hidden = category !== "violin";
   stringsWrap.querySelectorAll(".string").forEach(s => s.classList.remove("is-hit"));
 
   q.draw();
@@ -675,6 +824,7 @@ function answer(value, btn) {
 
   if (current.onReveal) current.onReveal();  // ear training: show the note now
   if (current.lyreNote) pluckString(current.lyreNote);
+  if (current.violin) drawViolinBoard(current.violin.string, current.violin.finger);
   if (current.tip) learnEl.innerHTML = current.tip;
   if (current.sound) { try { current.sound(); } catch (_) {} }
 
@@ -699,12 +849,14 @@ function renderStats() {
 }
 
 // ---------- Element references ----------
-const chips = Array.from(document.querySelectorAll(".chip"));
+const catButtons = Array.from(document.querySelectorAll(".chip.cat"));
+const topicsEl = document.getElementById("topics");
 const difficultyBox = document.getElementById("difficulty");
 const diffEasyBtn = document.getElementById("diffEasy");
 const diffFullBtn = document.getElementById("diffFull");
 const tabs = Array.from(document.querySelectorAll(".tab"));
 const practiceControls = document.getElementById("practiceControls");
+const violinPanel = document.getElementById("violinPanel");
 const lessonListEl = document.getElementById("lessonList");
 const lessonPanel = document.getElementById("lessonPanel");
 const lessonTitleEl = document.getElementById("lessonTitle");
@@ -723,16 +875,55 @@ const resultRetryBtn = document.getElementById("resultRetry");
 
 const show = (elm, on) => { elm.hidden = !on; };
 
-// ---------- Practice: topic / difficulty ----------
+// ---------- Practice: category / topic / difficulty ----------
+const CATEGORIES = {
+  general: ["treble", "bass", "accidentals", "durations", "rests", "time", "ear", "mixed"],
+  lyre: ["lyre"],
+  violin: ["violinOpen", "violinFingers", "violinMixed"],
+};
+const TOPIC_LABELS = {
+  treble: "Treble clef", bass: "Bass clef", accidentals: "Sharps & flats",
+  durations: "Note lengths", rests: "Rests", time: "Time signatures",
+  ear: "Ear training", mixed: "Mixed",
+  lyre: "Strings",
+  violinOpen: "Open strings", violinFingers: "Finger positions", violinMixed: "Mixed",
+};
+
+// Build the topic chips for a category and select the first one.
+function renderTopics(cat) {
+  topicsEl.innerHTML = "";
+  CATEGORIES[cat].forEach((t, i) => {
+    const btn = document.createElement("button");
+    btn.className = "chip" + (i === 0 ? " is-active" : "");
+    btn.dataset.topic = t;
+    btn.textContent = TOPIC_LABELS[t];
+    btn.addEventListener("click", () => setTopic(t));
+    topicsEl.appendChild(btn);
+  });
+  topic = CATEGORIES[cat][0];
+}
+
+function setCategory(cat) {
+  category = cat;
+  catButtons.forEach(c => c.classList.toggle("is-active", c.dataset.cat === cat));
+  renderTopics(cat);
+  applyTopic();
+}
+
 function setTopic(next) {
   topic = next;
-  chips.forEach(c => c.classList.toggle("is-active", c.dataset.topic === next));
-  const showDiff = next === "treble" || next === "bass";
-  difficultyBox.hidden = !showDiff;
+  Array.from(topicsEl.children).forEach(c => c.classList.toggle("is-active", c.dataset.topic === next));
+  applyTopic();
+}
+
+// Shared work when topic/category changes: difficulty visibility, new question, intro.
+function applyTopic() {
+  difficultyBox.hidden = !(topic === "treble" || topic === "bass");
   previousKey = null;
   nextQuestion();
-  if (TOPIC_INTRO[next]) learnEl.innerHTML = TOPIC_INTRO[next]; // intro until first answer
+  if (TOPIC_INTRO[topic]) learnEl.innerHTML = TOPIC_INTRO[topic]; // intro until first answer
 }
+
 function setDifficulty(next) {
   difficulty = next;
   diffEasyBtn.classList.toggle("is-active", next === "easy");
@@ -742,7 +933,7 @@ function setDifficulty(next) {
   previousKey = null;
   nextQuestion();
 }
-chips.forEach(c => c.addEventListener("click", () => setTopic(c.dataset.topic)));
+catButtons.forEach(c => c.addEventListener("click", () => setCategory(c.dataset.cat)));
 diffEasyBtn.addEventListener("click", () => setDifficulty("easy"));
 diffFullBtn.addEventListener("click", () => setDifficulty("full"));
 
@@ -755,10 +946,7 @@ function setView(v) {
   if (v === "practice") {
     show(practiceControls, true); show(lessonListEl, false); show(lessonPanel, false);
     show(playArea, true); show(sessionResult, false); show(scoreboardEl, true); show(learnView, false);
-    difficultyBox.hidden = !(topic === "treble" || topic === "bass");
-    previousKey = null;
-    nextQuestion();
-    if (TOPIC_INTRO[topic]) learnEl.innerHTML = TOPIC_INTRO[topic];
+    setCategory(category);
   } else if (v === "lessons") {
     show(practiceControls, false); show(lessonListEl, true); show(lessonPanel, false);
     show(playArea, false); show(sessionResult, false); show(scoreboardEl, false); show(learnView, false);
@@ -785,26 +973,23 @@ const LESSONS = [
   { id: "bass2", topic: "bass", difficulty: "full", count: 10, needed: 8,
     title: "4 · Bass + ledger lines", sub: "Low notes & middle C from below",
     teach: "Middle C sits one ledger line <b>above</b> the bass staff — the same note that's below the treble staff." },
-  { id: "lyre", topic: "lyre", difficulty: "easy", count: 10, needed: 8,
-    title: "5 · Lyre strings", sub: "Match strings to notes",
-    teach: "Your lyre's 19 strings run low to high — <b>string 1 = G3</b>. It's tuned to C major, so each string up is the next note in the scale." },
   { id: "acc", topic: "accidentals", difficulty: "easy", count: 8, needed: 6,
-    title: "6 · Sharps & flats", sub: "♯ raises, ♭ lowers",
+    title: "5 · Sharps & flats", sub: "♯ raises, ♭ lowers",
     teach: "A <b>sharp (♯)</b> raises a note one half step; a <b>flat (♭)</b> lowers it one half step. The symbol sits just before the note." },
   { id: "dur", topic: "durations", difficulty: "easy", count: 10, needed: 7,
-    title: "7 · Note lengths", sub: "How long to hold a note",
+    title: "6 · Note lengths", sub: "How long to hold a note",
     teach: "The note's shape gives its length: whole = 4 beats, half = 2, quarter = 1, eighth = ½, sixteenth = ¼. A <b>dot</b> adds half again." },
   { id: "rest", topic: "rests", difficulty: "easy", count: 8, needed: 6,
-    title: "8 · Rests", sub: "Symbols for silence",
+    title: "7 · Rests", sub: "Symbols for silence",
     teach: "A <b>rest</b> means silence. Each note length has a matching rest of the same duration." },
   { id: "time", topic: "time", difficulty: "easy", count: 8, needed: 6,
-    title: "9 · Time signatures", sub: "Beats per measure",
+    title: "8 · Time signatures", sub: "Beats per measure",
     teach: "Top number = <b>beats per measure</b>; bottom number = <b>which note is one beat</b> (4 = quarter note)." },
   { id: "ear", topic: "ear", difficulty: "easy", count: 8, needed: 5,
-    title: "10 · Ear training", sub: "Name the note you hear",
+    title: "9 · Ear training", sub: "Name the note you hear",
     teach: "You'll hear <b>C</b> as an anchor, then a note — pick which note it was. Tap ♪ to replay. This trains your ear, the hardest and most useful skill." },
   { id: "mixed", topic: "mixed", difficulty: "full", count: 12, needed: 9,
-    title: "11 · Mixed review", sub: "Everything together",
+    title: "10 · Mixed review", sub: "Everything together",
     teach: "A bit of everything you've learned. Read each symbol carefully." },
 ];
 
@@ -849,6 +1034,7 @@ function startLesson(id) {
   const lesson = LESSONS.find(l => l.id === id);
   if (!lesson) return;
   session = { lesson, asked: 0, correct: 0 };
+  category = "general";   // lessons are general music reading; hide instrument panels
   topic = lesson.topic;
   difficulty = lesson.difficulty;
   show(practiceControls, false); show(lessonListEl, false); show(learnView, false);
@@ -1043,8 +1229,7 @@ buildStrings();
 loadStats();
 loadLessons();
 renderStats();
-chips.forEach(c => c.classList.toggle("is-active", c.dataset.topic === topic));
-setView("practice");
+setView("practice"); // builds the General topic chips and asks the first question
 
 // Progressive enhancement: register the service worker when served over http(s).
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

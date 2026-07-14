@@ -8,8 +8,9 @@
   <title>Sheet Music Trainer</title>
   <meta name="description" content="Learn to read sheet music: note names, clefs, sharps & flats, note lengths, rests and time signatures." />
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="icons/icon128.png" />
-  <link rel="icon" href="icons/icon48.png" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -27,19 +28,14 @@
       <button class="tab" data-view="learn" role="tab">Learn</button>
     </nav>
 
-    <!-- PRACTICE controls: topic + difficulty -->
+    <!-- PRACTICE controls: category + topic + difficulty -->
     <div id="practiceControls">
-      <nav class="topics" aria-label="Choose a topic">
-        <button class="chip is-active" data-topic="treble">Treble clef</button>
-        <button class="chip" data-topic="bass">Bass clef</button>
-        <button class="chip" data-topic="lyre">Lyre strings</button>
-        <button class="chip" data-topic="accidentals">Sharps &amp; flats</button>
-        <button class="chip" data-topic="durations">Note lengths</button>
-        <button class="chip" data-topic="rests">Rests</button>
-        <button class="chip" data-topic="time">Time signatures</button>
-        <button class="chip" data-topic="ear">Ear training</button>
-        <button class="chip" data-topic="mixed">Mixed</button>
+      <nav class="topics cats" id="cats" aria-label="Choose a category">
+        <button class="chip cat is-active" data-cat="general">General</button>
+        <button class="chip cat" data-cat="lyre">Lyre</button>
+        <button class="chip cat" data-cat="violin">Violin</button>
       </nav>
+      <nav class="topics" id="topics" aria-label="Choose a topic"></nav>
       <div class="difficulty" id="difficulty">
         <span class="difficulty-label">Notes:</span>
         <div class="seg" role="tablist" aria-label="Difficulty">
@@ -77,6 +73,12 @@
       <section class="lyre" id="lyrePanel" aria-label="Your lyre strings" hidden>
         <p class="lyre-label">Your 19-string lyre <span class="lyre-range">G3 – D6</span></p>
         <div id="strings" class="strings"></div>
+      </section>
+
+      <!-- The violin fingerboard — shown when the Violin category is active -->
+      <section class="lyre" id="violinPanel" aria-label="Violin fingerboard" hidden>
+        <p class="lyre-label">Violin — first position <span class="lyre-range">G D A E</span></p>
+        <svg id="violinBoard" viewBox="0 0 300 112" role="img" aria-label="Violin fingerboard diagram"></svg>
       </section>
 
       <p id="learn" class="learn"></p>

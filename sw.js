@@ -1,15 +1,17 @@
 /* Minimal offline cache so the app works on your phone without a connection.
    Network-first: always try the live file, fall back to cache when offline,
    so updates show up immediately instead of serving a stale page. */
-const CACHE = "smt-v2";
+const CACHE = "smt-v3";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
-  "./icons/icon48.png",
-  "./icons/icon128.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/icon-180.png",
+  "./icons/favicon-32.png",
 ];
 
 self.addEventListener("install", e => {

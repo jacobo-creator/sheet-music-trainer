@@ -130,6 +130,13 @@ h1 {
 }
 .chip:focus-visible { outline: 2px solid var(--slate); outline-offset: 2px; }
 
+/* Category row sits above the topic row */
+.cats { margin-bottom: 2px; }
+.chip.cat { font-weight: 700; }
+.chip.cat.is-active { background: var(--brass); border-color: var(--brass); color: #2a1f14; }
+
+#violinBoard { display: block; width: 100%; max-width: 300px; height: auto; margin: 2px auto 0; }
+
 /* Difficulty segmented control */
 .difficulty {
   display: flex;
